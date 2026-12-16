@@ -1133,14 +1133,25 @@
       if (delta < 0) delta += Math.PI * 2;
       const finalAngle = startAngle + extraTurns + delta;
 
-      // 마지막 2초 동안 칸막이 경계를 지나 다음 칸으로 살짝 넘어갔다가(0.12칸 또는 최대 0.14 rad) 다시 돌아오는 연출
-      const overshootSpan = hasPegs ? (settleOffset * sliceAngle + Math.min(sliceAngle * 0.12, 0.14)) : 0;
+      // 선물 추첨: 옆 번호 칸 안쪽(최대 0.32칸)까지 천천히 넘어갔다가 5초에 걸쳐 아주 느리게 돌아옴
+      const overshootSpan = hasPegs
+        ? (settleOffset * sliceAngle + Math.min(sliceAngle * (isGift ? 0.32 : 0.14), isGift ? 0.30 : 0.14))
+        : 0;
       const peakAngle = finalAngle + overshootSpan;
 
-      const spinDuration = isGift ? 4200 : 2200;
-      const dramaDuration = hasPegs ? 2000 : 0;
+      const spinDuration = isGift ? 3500 : 2200;
+      const dramaDuration = hasPegs ? (isGift ? 5000 : 2000) : 0;
       const totalDuration = spinDuration + dramaDuration;
-      const easePower = isGift ? 2.6 : 3.0;
+      const easePower = isGift ? 2.5 : 2.8;
+
+      // spin 끝 속도와 drama 시작 속도를 일치시켜 끊김 없이 연속 연결
+      const tailSlope = hasPegs ? 0.012 : 0;
+      const forwardEnd = 0.44;
+      const entryVel = tailSlope * (finalAngle - startAngle) / spinDuration;
+      const m0 = (hasPegs && overshootSpan > 0)
+        ? Math.min(Math.max((entryVel * forwardEnd * dramaDuration) / overshootSpan, 0.8), 2.4)
+        : 1.5;
+
       const startTime = performance.now();
       let lastSliceSeen = -1;
 
@@ -1149,21 +1160,21 @@
 
         if (elapsed <= spinDuration) {
           const p = elapsed / spinDuration;
-          const eased = 1 - Math.pow(1 - p, easePower);
+          const eased = (1 - tailSlope) * (1 - Math.pow(1 - p, easePower)) + tailSlope * p;
           currentAngle = startAngle + (finalAngle - startAngle) * eased;
         } else {
-          const u = (elapsed - spinDuration) / dramaDuration; // 0 ~ 1 (2초 구간)
-          if (u < 0.42) {
-            // 칸막이를 넘어가려다 서서히 힘이 빠짐
-            const p = u / 0.42;
-            currentAngle = finalAngle + overshootSpan * Math.sin((p * Math.PI) / 2);
-          } else if (u < 0.54) {
-            // 칸막이에 걸려 정점에서 미세하게 멈칫
-            currentAngle = peakAngle + Math.sin((u - 0.42) * 55) * 0.004;
+          const u = (elapsed - spinDuration) / dramaDuration; // 0 ~ 1
+          if (u < forwardEnd) {
+            // 속도를 그대로 이어받아 옆 번호로 천천히 넘어감 (정점에서 속도 0)
+            const s = u / forwardEnd;
+            const s2 = s * s;
+            const s3 = s2 * s;
+            const h = (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2);
+            currentAngle = finalAngle + overshootSpan * h;
           } else {
-            // 뒤로 스르륵 돌아와 당첨 칸 안쪽에 안착
-            const p = (u - 0.54) / 0.46;
-            const backEase = 1 - Math.pow(1 - p, 2.2);
+            // 정점에서 숨 고른 뒤 아주 느리고 부드럽게 당첨 칸으로 돌아옴
+            const q = (u - forwardEnd) / (1 - forwardEnd);
+            const backEase = 0.5 * (1 - Math.cos(Math.PI * q));
             currentAngle = peakAngle - overshootSpan * backEase;
           }
         }
@@ -1173,7 +1184,7 @@
         const sliceIdx = Math.floor(normalized / sliceAngle);
         if (sliceIdx !== lastSliceSeen) {
           lastSliceSeen = sliceIdx;
-          if (elapsed < totalDuration - 120) playTick();
+          if (elapsed < totalDuration - 200) playTick();
         }
 
         if (elapsed < totalDuration) {
