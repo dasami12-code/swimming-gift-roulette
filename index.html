@@ -905,63 +905,6 @@
         [523.25, 659.25, 783.99, 1046.5].forEach((f) => {
           playBrassNote(f, 1.75, 1.25, 0.11); // 3.00초까지 웅장한 피날레 화음
         });
-
-        // 박수 소리 ("짝! 짝! 짝!" 또렷하게 끊어지는 리듬 박수)
-        const clapBufferLen = Math.floor(ac.sampleRate * 0.045);
-        const clapBuffer = ac.createBuffer(1, clapBufferLen, ac.sampleRate);
-        const data = clapBuffer.getChannelData(0);
-        for (let i = 0; i < clapBufferLen; i++) {
-          const tSec = i / ac.sampleRate;
-          // 1~2ms 안에 날카롭게 터지고 10ms 내에 빠르게 감쇠하는 손뼉 파열음
-          const env = tSec < 0.002 ? tSec / 0.002 : Math.exp(-(tSec - 0.002) / 0.009);
-          data[i] = (Math.random() * 2 - 1) * env;
-        }
-
-        const triggerSingleClap = (timeSec, vol, pitchShift) => {
-          // 1) 손바닥 부딪히는 둔탁한 펀치감 ("짝"의 몸통)
-          const thud = ac.createOscillator();
-          const thudGain = ac.createGain();
-          thud.type = "triangle";
-          thud.frequency.setValueAtTime(210 * pitchShift, timeSec);
-          thud.frequency.exponentialRampToValueAtTime(85, timeSec + 0.025);
-          thudGain.gain.setValueAtTime(vol * 0.65, timeSec);
-          thudGain.gain.exponentialRampToValueAtTime(0.001, timeSec + 0.03);
-          thud.connect(thudGain);
-          thudGain.connect(ac.destination);
-          thud.start(timeSec);
-          thud.stop(timeSec + 0.032);
-
-          // 2) 손뼉 파열음 ("짝"의 타격감)
-          const src = ac.createBufferSource();
-          src.buffer = clapBuffer;
-
-          const hp = ac.createBiquadFilter();
-          hp.type = "highpass";
-          hp.frequency.setValueAtTime(650, timeSec);
-
-          const bp = ac.createBiquadFilter();
-          bp.type = "bandpass";
-          bp.frequency.setValueAtTime(1450 * pitchShift, timeSec);
-          bp.Q.setValueAtTime(1.4, timeSec);
-
-          const g = ac.createGain();
-          g.gain.setValueAtTime(vol * 1.15, timeSec);
-          g.gain.exponentialRampToValueAtTime(0.001, timeSec + 0.042);
-
-          src.connect(hp);
-          hp.connect(bp);
-          bp.connect(g);
-          g.connect(ac.destination);
-          src.start(timeSec);
-        };
-
-        // 약 3초 동안 0.25초 간격으로 "짝! 짝! 짝!" 10회 (각 박자마다 2명이 살짝 어긋나게)
-        const beatOffsets = [0.35, 0.60, 0.85, 1.10, 1.35, 1.60, 1.85, 2.10, 2.38, 2.68];
-        beatOffsets.forEach((beat, idx) => {
-          const fade = idx >= 7 ? 1.0 - (idx - 6) * 0.18 : 1.0;
-          triggerSingleClap(now + beat, 0.34 * fade, 0.96 + Math.random() * 0.08);
-          triggerSingleClap(now + beat + 0.016, 0.22 * fade, 1.05 + Math.random() * 0.08);
-        });
       } catch (e) {}
     }
 
@@ -1026,6 +969,29 @@
       ctx.lineWidth = 8;
       ctx.strokeStyle = "#132238";
       ctx.stroke();
+
+      // 각 칸 경계 바깥쪽에 칸막이 핀(peg) 그리기
+      if (items.length > 1) {
+        const pegR = r - 10;
+        items.forEach((_, idx) => {
+          const angle = currentAngle + idx * sliceAngle;
+          const px = cx + Math.cos(angle) * pegR;
+          const py = cy + Math.sin(angle) * pegR;
+
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.fillStyle = "#fbbf24";
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#78350f";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(px - 2, py - 2, 2, 0, Math.PI * 2);
+          ctx.fillStyle = "#fef3c7";
+          ctx.fill();
+        });
+      }
     }
 
     function renderUI() {
@@ -1152,36 +1118,66 @@
       const chosenSlice = Math.floor(Math.random() * items.length);
       const chosenItem = items[chosenSlice];
 
-      const jitter = (Math.random() - 0.5) * sliceAngle * 0.55;
-      const targetSliceCenter = -Math.PI / 2 - (chosenSlice + 0.5) * sliceAngle + jitter;
       const isGift = mode === "GIFT";
+      const hasPegs = items.length > 1;
       const extraTurns = (isGift ? 7 + Math.floor(Math.random() * 2) : 5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
       const startAngle = currentAngle;
-      let delta = (targetSliceCenter - startAngle) % (Math.PI * 2);
-      if (delta < 0) delta += Math.PI * 2;
-      const totalRotation = extraTurns + delta;
 
-      const duration = isGift ? 6000 : 3600;
-      const easePower = isGift ? 2.8 : 3.6;
+      // 칸막이가 있으면 당첨 칸의 시계방향 앞쪽 칸막이 안쪽(최대 0.22 rad)에 안착하도록 목표 설정
+      const settleOffset = hasPegs ? Math.min(0.14, 0.22 / sliceAngle) : 0.5;
+      const targetAngleBase = -Math.PI / 2 - (chosenSlice + settleOffset) * sliceAngle;
+      let delta = (targetAngleBase - startAngle) % (Math.PI * 2);
+      if (delta < 0) delta += Math.PI * 2;
+      const finalAngle = startAngle + extraTurns + delta;
+
+      // 마지막 2초 동안 칸막이 경계를 지나 다음 칸으로 살짝 넘어갔다가(0.12칸 또는 최대 0.14 rad) 다시 돌아오는 연출
+      const overshootSpan = hasPegs ? (settleOffset * sliceAngle + Math.min(sliceAngle * 0.12, 0.14)) : 0;
+      const peakAngle = finalAngle + overshootSpan;
+
+      const spinDuration = isGift ? 4200 : 2200;
+      const dramaDuration = hasPegs ? 2000 : 0;
+      const totalDuration = spinDuration + dramaDuration;
+      const easePower = isGift ? 2.6 : 3.0;
       const startTime = performance.now();
       let lastSliceSeen = -1;
 
       function frame(now) {
-        const t = Math.min((now - startTime) / duration, 1);
-        const eased = 1 - Math.pow(1 - t, easePower);
-        currentAngle = startAngle + totalRotation * eased;
+        const elapsed = Math.min(now - startTime, totalDuration);
+
+        if (elapsed <= spinDuration) {
+          const p = elapsed / spinDuration;
+          const eased = 1 - Math.pow(1 - p, easePower);
+          currentAngle = startAngle + (finalAngle - startAngle) * eased;
+        } else {
+          const u = (elapsed - spinDuration) / dramaDuration; // 0 ~ 1 (2초 구간)
+          if (u < 0.42) {
+            // 칸막이를 넘어가려다 서서히 힘이 빠짐
+            const p = u / 0.42;
+            currentAngle = finalAngle + overshootSpan * Math.sin((p * Math.PI) / 2);
+          } else if (u < 0.54) {
+            // 칸막이에 걸려 정점에서 미세하게 멈칫
+            currentAngle = peakAngle + Math.sin((u - 0.42) * 55) * 0.004;
+          } else {
+            // 뒤로 스르륵 돌아와 당첨 칸 안쪽에 안착
+            const p = (u - 0.54) / 0.46;
+            const backEase = 1 - Math.pow(1 - p, 2.2);
+            currentAngle = peakAngle - overshootSpan * backEase;
+          }
+        }
         drawWheel();
 
         const normalized = (((-Math.PI / 2 - currentAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const sliceIdx = Math.floor(normalized / sliceAngle);
         if (sliceIdx !== lastSliceSeen) {
           lastSliceSeen = sliceIdx;
-          if (t < 0.96) playTick();
+          if (elapsed < totalDuration - 120) playTick();
         }
 
-        if (t < 1) {
+        if (elapsed < totalDuration) {
           requestAnimationFrame(frame);
         } else {
+          currentAngle = finalAngle;
+          drawWheel();
           isSpinning = false;
           pendingResult = chosenItem.id;
           if (mode === "GIFT") {
