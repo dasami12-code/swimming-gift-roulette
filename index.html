@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>수영반 송년회 선물 룰렛</title>
+  <style>
+    :root {
+      --bg: #f4f8fc;
+      --surface: #ffffff;
+      --surface-alt: #eaf2fb;
+      --text: #132238;
+      --text-muted: #5a6d85;
+      --border: #d7e3f1;
+      --primary: #0d6efd;
+      --primary-dark: #0851be;
+      --accent: #ff6b4a;
+      --accent-dark: #e04f2f;
+      --success: #16a34a;
+      --success-bg: #e8f8ee;
+      --danger: #dc2626;
+      --shadow: 0 12px 32px rgba(19, 34, 56, 0.09);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c1726;
+        --surface: #152438;
+        --surface-alt: #1d314b;
+        --text: #f0f6ff;
+        --text-muted: #9eb3cc;
+        --border: #2a415f;
+        --primary: #3b82f6;
+        --primary-dark: #2563eb;
+        --accent: #ff7b5c;
+        --accent-dark: #f85b37;
+        --success: #22c55e;
+        --success-bg: #133523;
+        --danger: #ef4444;
+        --shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100dvh;
+      padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    header {
+      text-align: center;
+      padding: 4px 0 0;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Jua, Pretendard, sans-serif;
+      font-size: clamp(24px, 5vw, 32px);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* Mobile: roulette first, history second. Tablet/PC (>=780px): history left, roulette right */
+    .wheel-card {
+      order: 1;
+    }
+
+    .history-card {
+      order: 2;
+    }
+
+    @media (min-width: 780px) {
+      .layout {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+      .wheel-card {
+        order: 1;
+      }
+      .history-card {
+        order: 2;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .step-indicator {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .step-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface-alt);
+      border: 2px solid transparent;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .step-item.active {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 4px 12px rgba(13, 110, 253, 0.12);
+    }
+
+    .step-item.step-name.active {
+      border-color: var(--accent);
+    }
+
+    .step-item.done {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .step-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .step-item.active .step-num {
+      color: var(--primary);
+    }
+
+    .step-item.step-name.active .step-num {
+      color: var(--accent);
+    }
+
+    .step-item.done .step-num {
+      color: var(--success);
+    }
+
+    .step-title {
+      font-family: Jua, Pretendard, sans-serif;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .turn-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-alt);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .turn-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .turn-name {
+      font-family: Jua, Pretendard, sans-serif;
+      font-size: 24px;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .remain-pill {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      margin: 0 auto 16px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      width: 0;
+      height: 0;
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-top: 28px solid #132238;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
+      transition: border-top-color 0.2s ease;
+    }
+
+    .pointer.mode-gift {
+      border-top-color: var(--primary);
+    }
+
+    .pointer.mode-name {
+      border-top-color: var(--accent);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      box-shadow: 0 10px 26px rgba(19, 34, 56, 0.16);
+    }
+
+    .center-cap {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #132238;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+    }
+
+    .spin-btn {
+      width: 100%;
+      padding: 16px 18px;
+      border: none;
+      border-radius: 16px;
+      color: #ffffff;
+      font-family: Jua, Pretendard, sans-serif;
+      font-size: 22px;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .spin-btn.mode-name {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      box-shadow: 0 8px 18px rgba(255, 107, 74, 0.32);
+    }
+
+    .spin-btn.mode-gift {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      box-shadow: 0 8px 18px rgba(13, 110, 253, 0.32);
+    }
+
+    .spin-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .result-box {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      text-align: center;
+      display: none;
+      animation: popIn 0.25s ease;
+    }
+
+    .result-box.show {
+      display: block;
+    }
+
+    .result-box.mode-name {
+      background: var(--surface-alt);
+      border: 2px solid var(--accent);
+    }
+
+    .result-box.mode-gift {
+      background: var(--success-bg);
+      border: 2px solid var(--success);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .result-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .result-box.mode-name .result-title {
+      color: var(--accent);
+    }
+
+    .result-box.mode-gift .result-title {
+      color: var(--success);
+    }
+
+    .result-num {
+      font-family: Jua, Pretendard, sans-serif;
+      font-size: 36px;
+      color: var(--text);
+      margin: 2px 0 12px;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 8px;
+    }
+
+    .btn-sub, .btn-confirm {
+      padding: 12px 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-sub {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-confirm {
+      color: #ffffff;
+    }
+
+    .btn-confirm.mode-name {
+      background: var(--accent);
+    }
+
+    .btn-confirm.mode-gift {
+      background: var(--success);
+    }
+
+    .done-banner {
+      display: none;
+      text-align: center;
+      padding: 18px 12px;
+      border-radius: 16px;
+      background: var(--surface-alt);
+      margin-top: 14px;
+    }
+
+    .done-banner.show {
+      display: block;
+    }
+
+    .done-banner h2 {
+      margin: 0 0 6px;
+      font-family: Jua, Pretendard, sans-serif;
+      font-size: 22px;
+      font-weight: 400;
+    }
+
+    .done-banner p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* History Card (Left side on wide screen) */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .count-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--primary);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      border-radius: 16px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .winners-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .winner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: var(--success-bg);
+      border: 1.5px solid var(--success);
+      animation: popIn 0.2s ease;
+    }
+
+    .winner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .winner-order {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--success);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .winner-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .winner-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .winner-gift {
+      font-family: Jua, Pretendard, sans-serif;
+      font-size: 19px;
+      color: var(--success);
+    }
+
+    .undo-btn {
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tools-row {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-ghost {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      border-color: rgba(220, 38, 38, 0.35);
+      color: var(--danger);
+    }
+
+    .panel {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-alt);
+      display: none;
+    }
+
+    .panel.show {
+      display: block;
+    }
+
+    .panel textarea {
+      width: 100%;
+      min-height: 76px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+      resize: vertical;
+    }
+
+    .panel-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      justify-content: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="badge">🏊 12월 17일(목) 수영반 송년회</div>
+      <h1>🎁 2단계 선물 룰렛 뽑기</h1>
+      <p class="sub">1단계: 이름 룰렛으로 주인공 추첨 ➜ 2단계: 그분이 선물 룰렛 돌리기!</p>
+    </header>
+
+    <div class="layout">
+      <!-- Left on wide screen: Confirmed Winners & Gift Numbers ONLY -->
+      <section class="card history-card">
+        <div class="section-head">
+          <h2 class="section-title">🎁 선물 뽑기 결과</h2>
+          <span class="count-pill" id="countPill">0 / 13명</span>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+          아직 선물 번호를 뽑은 분이 없어요.<br />
+          룰렛을 돌려 확정하면 여기에 한 분씩 올라옵니다!
+        </div>
+
+        <div class="winners-list" id="winnersList"></div>
+
+        <div class="tools-row">
+          <button class="btn-ghost" id="toggleEditBtn" type="button">명단 수정</button>
+          <button class="btn-ghost btn-danger" id="resetBtn" type="button">처음부터 다시</button>
+        </div>
+
+        <div class="panel" id="resetConfirmPanel">
+          <div style="font-size:13px; font-weight:700; margin-bottom:8px;">지금까지 뽑은 선물 번호와 진행 기록을 모두 초기화할까요?</div>
+          <div class="panel-actions">
+            <button class="btn-ghost" id="resetCancelBtn" type="button">취소</button>
+            <button class="btn-confirm" id="resetConfirmBtn" type="button" style="background:var(--danger); padding:8px 14px;">네, 초기화</button>
+          </div>
+        </div>
+
+        <div class="panel" id="editPanel">
+          <div style="font-size:13px; font-weight:700; margin-bottom:6px;">참여자 이름 (쉼표로 구분 · 맨 마지막 이름이 사회자)</div>
+          <textarea id="namesInput"></textarea>
+          <div class="panel-actions">
+            <button class="btn-ghost" id="editCancelBtn" type="button">닫기</button>
+            <button class="btn-confirm" id="editSaveBtn" type="button" style="background:var(--primary); padding:8px 14px;">저장 &amp; 초기화</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right on wide screen: Roulette -->
+      <section class="card wheel-card">
+        <div class="step-indicator">
+          <div class="step-item step-name active" id="stepNameTab">
+            <span class="step-num">STEP 1</span>
+            <span class="step-title">👤 이름 뽑기</span>
+          </div>
+          <div class="step-item step-gift" id="stepGiftTab">
+            <span class="step-num">STEP 2</span>
+            <span class="step-title">🎁 선물 뽑기</span>
+          </div>
+        </div>
+
+        <div class="turn-banner">
+          <div>
+            <div class="turn-label" id="turnLabel">1단계 차례</div>
+            <div class="turn-name" id="turnName">주인공 추첨 전</div>
+          </div>
+          <div class="remain-pill" id="remainPill">남은 인원 13명</div>
+        </div>
+
+        <div class="wheel-wrap">
+          <div class="pointer mode-name" id="pointer" aria-hidden="true"></div>
+          <canvas id="wheel" width="680" height="680"></canvas>
+          <div class="center-cap" id="centerCap" aria-hidden="true">👤</div>
+        </div>
+
+        <button class="spin-btn mode-name" id="spinBtn" type="button">다음 분 이름 뽑기!</button>
+
+        <div class="result-box mode-name" id="resultBox">
+          <div class="result-title" id="resultTitle">당첨된 주인공</div>
+          <div class="result-num" id="resultNum">남희 님!</div>
+          <div class="result-actions">
+            <button class="btn-sub" id="retryBtn" type="button">다시 돌리기</button>
+            <button class="btn-confirm mode-name" id="confirmBtn" type="button">선물 룰렛 돌리러 가기 ➔</button>
+          </div>
+        </div>
+
+        <div class="done-banner" id="doneBanner">
+          <h2>🎉 13분 모두 선물 뽑기 완료!</h2>
+          <p>모두 즐거운 선물 교환 되세요. 다시 하려면 '처음부터 다시'를 눌러 주세요.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_NAMES = [
+      "남희", "현주", "순희", "신영", "승미", "영란",
+      "인", "계순", "정미", "정은", "경애", "영근", "영진"
+    ];
+
+    const SLICE_COLORS = [
+      "#2563eb", "#f97316", "#10b981", "#ec4899",
+      "#8b5cf6", "#06b6d4", "#eab308", "#ef4444",
+      "#14b8a6", "#6366f1", "#f43f5e", "#84cc16", "#0ea5e9"
+    ];
+
+    const KEY_NAMES = "roulette_participants_v3";
+    const KEY_CURRENT_PERSON = "roulette_current_person_v3";
+    const KEY_HISTORY_ORDER = "roulette_history_order_v3";
+    const pickKey = (idx) => `roulette_pick_v3_${idx}`;
+
+    function loadParticipants() {
+      try {
+        const raw = localStorage.getItem(KEY_NAMES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return [...DEFAULT_NAMES];
+    }
+
+    function loadPicks(count) {
+      const picks = {};
+      for (let i = 0; i < count; i++) {
+        const val = localStorage.getItem(pickKey(i));
+        if (val !== null && val !== "") {
+          const n = Number(val);
+          if (Number.isInteger(n) && n >= 1 && n <= count) {
+            picks[i] = n;
+          }
+        }
+      }
+      return picks;
+    }
+
+    function loadOrder(picks) {
+      try {
+        const raw = localStorage.getItem(KEY_HISTORY_ORDER);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.filter((idx) => picks[idx] !== undefined);
+          }
+        }
+      } catch (e) {}
+      return Object.keys(picks).map(Number);
+    }
+
+    let participants = loadParticipants();
+    let picks = loadPicks(participants.length);
+    let pickOrder = loadOrder(picks);
+
+    let mode = "NAME";
+    let chosenPersonIdx = null;
+
+    const savedPerson = localStorage.getItem(KEY_CURRENT_PERSON);
+    if (savedPerson !== null && savedPerson !== "") {
+      const idx = Number(savedPerson);
+      if (Number.isInteger(idx) && idx >= 0 && idx < participants.length && picks[idx] === undefined) {
+        chosenPersonIdx = idx;
+        mode = "GIFT";
+      }
+    }
+
+    let currentAngle = -Math.PI / 2;
+    let isSpinning = false;
+    let pendingResult = null;
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const pointer = document.getElementById("pointer");
+    const centerCap = document.getElementById("centerCap");
+    const turnLabel = document.getElementById("turnLabel");
+    const turnName = document.getElementById("turnName");
+    const remainPill = document.getElementById("remainPill");
+    const resultBox = document.getElementById("resultBox");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultNum = document.getElementById("resultNum");
+    const retryBtn = document.getElementById("retryBtn");
+    const confirmBtn = document.getElementById("confirmBtn");
+    const doneBanner = document.getElementById("doneBanner");
+    const stepNameTab = document.getElementById("stepNameTab");
+    const stepGiftTab = document.getElementById("stepGiftTab");
+    const countPill = document.getElementById("countPill");
+    const emptyState = document.getElementById("emptyState");
+    const winnersList = document.getElementById("winnersList");
+
+    function getHostIdx() {
+      return participants.length - 1;
+    }
+
+    function getPendingPersonIndices() {
+      const list = [];
+      participants.forEach((_, idx) => {
+        if (picks[idx] === undefined) list.push(idx);
+      });
+      return list;
+    }
+
+    function getNameWheelIndices() {
+      const hostIdx = getHostIdx();
+      return getPendingPersonIndices().filter((idx) => idx !== hostIdx);
+    }
+
+    function syncAutoHostTurn() {
+      const hostIdx = getHostIdx();
+      const nonHostPending = getNameWheelIndices();
+      if (nonHostPending.length === 0 && picks[hostIdx] === undefined) {
+        chosenPersonIdx = hostIdx;
+        mode = "GIFT";
+        localStorage.setItem(KEY_CURRENT_PERSON, String(hostIdx));
+      }
+    }
+
+    syncAutoHostTurn();
+
+    function getRemainingGifts() {
+      const used = new Set(Object.values(picks));
+      const list = [];
+      for (let num = 1; num <= participants.length; num++) {
+        if (!used.has(num)) list.push(num);
+      }
+      return list;
+    }
+
+    function ensureAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!window._ac) window._ac = new AC();
+        const ac = window._ac;
+        if (ac.state === "suspended") ac.resume();
+        return ac;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTick() {
+      try {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(660, ac.currentTime);
+        gain.gain.setValueAtTime(0.05, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.04);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + 0.045);
+      } catch (e) {}
+    }
+
+    function playWin() {
+      try {
+        const ac = ensureAudio();
+        if (!ac) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = "sine";
+          const t = ac.currentTime + idx * 0.08;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.1, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    function playGiftWin() {
+      try {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+
+        const brassFilter = ac.createBiquadFilter();
+        brassFilter.type = "lowpass";
+        brassFilter.frequency.setValueAtTime(2400, now);
+        brassFilter.connect(ac.destination);
+
+        const playBrassNote = (freq, startOffset, dur, vol) => {
+          const t = now + startOffset;
+          const osc1 = ac.createOscillator();
+          const osc2 = ac.createOscillator();
+          const g = ac.createGain();
+          osc1.type = "sawtooth";
+          osc2.type = "triangle";
+          osc1.frequency.setValueAtTime(freq, t);
+          osc2.frequency.setValueAtTime(freq * 1.003, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc1.connect(g);
+          osc2.connect(g);
+          g.connect(brassFilter);
+          osc1.start(t);
+          osc2.start(t);
+          osc1.stop(t + dur + 0.02);
+          osc2.stop(t + dur + 0.02);
+        };
+
+        // 3초간 웅장하게 울리는 팡파레 멜로디 + 피날레 화음
+        playBrassNote(392.0,  0.00, 0.14, 0.13); // G4
+        playBrassNote(523.25, 0.14, 0.14, 0.14); // C5
+        playBrassNote(659.25, 0.28, 0.14, 0.15); // E5
+        playBrassNote(783.99, 0.43, 0.28, 0.17); // G5
+        playBrassNote(659.25, 0.74, 0.14, 0.15); // E5
+        playBrassNote(783.99, 0.89, 0.14, 0.16); // G5
+        playBrassNote(1046.5, 1.04, 0.36, 0.17); // C6
+        playBrassNote(783.99, 1.44, 0.14, 0.15); // G5
+        playBrassNote(880.00, 1.59, 0.14, 0.16); // A5
+        [523.25, 659.25, 783.99, 1046.5].forEach((f) => {
+          playBrassNote(f, 1.75, 1.25, 0.11); // 3.00초까지 웅장한 피날레 화음
+        });
+
+        // 박수 소리 (3초 동안 힘차게 이어지는 손뼉)
+        const clapBufferLen = Math.floor(ac.sampleRate * 0.09);
+        const clapBuffer = ac.createBuffer(1, clapBufferLen, ac.sampleRate);
+        const data = clapBuffer.getChannelData(0);
+        for (let i = 0; i < clapBufferLen; i++) {
+          const env = Math.exp(-i / (ac.sampleRate * 0.016));
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+
+        const clapCount = 64;
+        for (let i = 0; i < clapCount; i++) {
+          const progress = i / clapCount;
+          const offset = 0.35 + progress * 2.65 + (Math.random() - 0.5) * 0.06;
+          const src = ac.createBufferSource();
+          src.buffer = clapBuffer;
+
+          const bp = ac.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.setValueAtTime(1100 + Math.random() * 900, now + offset);
+          bp.Q.setValueAtTime(1.1, now + offset);
+
+          const g = ac.createGain();
+          const fade = progress < 0.15 ? 0.65 + progress * 2 : Math.max(0.18, 1.0 - (progress - 0.15) * 0.78);
+          const vol = (0.14 + Math.random() * 0.12) * fade;
+          g.gain.setValueAtTime(vol, now + offset);
+          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.085);
+
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(ac.destination);
+          src.start(now + offset);
+        }
+      } catch (e) {}
+    }
+
+    function drawWheel() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = cx - 10;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const items = mode === "NAME" 
+        ? getNameWheelIndices().map(idx => ({ label: participants[idx], id: idx }))
+        : getRemainingGifts().map(num => ({ label: `${num}번`, id: num }));
+
+      if (items.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = "#16a34a";
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 42px Jua, Pretendard, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("추첨 완료!", cx, cy);
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / items.length;
+
+      items.forEach((item, idx) => {
+        const start = currentAngle + idx * sliceAngle;
+        const end = start + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = SLICE_COLORS[idx % SLICE_COLORS.length];
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + sliceAngle / 2);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#ffffff";
+        const fontSize = items.length > 8 ? 36 : items.length > 4 ? 42 : 50;
+        ctx.font = `bold ${fontSize}px Jua, Pretendard, sans-serif`;
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 4;
+        ctx.fillText(item.label, r - 26, 0);
+        ctx.restore();
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#132238";
+      ctx.stroke();
+    }
+
+    function renderUI() {
+      const pendingPeople = getPendingPersonIndices();
+      const remainingGifts = getRemainingGifts();
+      const doneCount = pickOrder.length;
+
+      countPill.textContent = `${doneCount} / ${participants.length}명`;
+
+      if (doneCount === 0) {
+        emptyState.style.display = "block";
+        winnersList.innerHTML = "";
+      } else {
+        emptyState.style.display = "none";
+        winnersList.innerHTML = "";
+        pickOrder.forEach((personIdx, orderIdx) => {
+          const row = document.createElement("div");
+          row.className = "winner-row";
+
+          const left = document.createElement("div");
+          left.className = "winner-left";
+
+          const numBadge = document.createElement("span");
+          numBadge.className = "winner-order";
+          numBadge.textContent = String(orderIdx + 1);
+
+          const nameEl = document.createElement("span");
+          nameEl.className = "winner-name";
+          nameEl.textContent = `${participants[personIdx]} 님`;
+
+          left.appendChild(numBadge);
+          left.appendChild(nameEl);
+
+          const right = document.createElement("div");
+          right.className = "winner-right";
+
+          const giftEl = document.createElement("span");
+          giftEl.className = "winner-gift";
+          giftEl.textContent = `🎁 ${picks[personIdx]}번`;
+
+          const undoBtn = document.createElement("button");
+          undoBtn.type = "button";
+          undoBtn.className = "undo-btn";
+          undoBtn.textContent = "취소";
+          undoBtn.addEventListener("click", () => {
+            if (isSpinning) return;
+            localStorage.removeItem(pickKey(personIdx));
+            delete picks[personIdx];
+            pickOrder = pickOrder.filter((id) => id !== personIdx);
+            localStorage.setItem(KEY_HISTORY_ORDER, JSON.stringify(pickOrder));
+            chosenPersonIdx = personIdx;
+            mode = "GIFT";
+            localStorage.setItem(KEY_CURRENT_PERSON, String(personIdx));
+            pendingResult = null;
+            resultBox.classList.remove("show");
+            drawWheel();
+            renderUI();
+          });
+
+          right.appendChild(giftEl);
+          right.appendChild(undoBtn);
+          row.appendChild(left);
+          row.appendChild(right);
+          winnersList.appendChild(row);
+        });
+      }
+
+      if (pendingPeople.length === 0 || remainingGifts.length === 0) {
+        stepNameTab.className = "step-item step-name done";
+        stepGiftTab.className = "step-item step-gift done";
+        turnLabel.textContent = "추첨 완료";
+        turnName.textContent = "모두 완료!";
+        remainPill.textContent = `${participants.length}명 완료`;
+        spinBtn.disabled = true;
+        spinBtn.textContent = "선물 뽑기 종료";
+        doneBanner.classList.add("show");
+        centerCap.textContent = "🎉";
+      } else if (mode === "NAME") {
+        const namePool = getNameWheelIndices();
+        stepNameTab.className = "step-item step-name active";
+        stepGiftTab.className = "step-item step-gift";
+        pointer.className = "pointer mode-name";
+        centerCap.textContent = "👤";
+        turnLabel.textContent = "1단계: 주인공 추첨";
+        turnName.textContent = "누가 먼저 돌릴까요?";
+        remainPill.textContent = `남은 분 ${pendingPeople.length}명 (사회자 마지막)`;
+        spinBtn.className = "spin-btn mode-name";
+        spinBtn.textContent = "다음 분 이름 뽑기!";
+        spinBtn.disabled = isSpinning || pendingResult !== null || namePool.length === 0;
+        doneBanner.classList.remove("show");
+      } else {
+        const isHost = chosenPersonIdx === getHostIdx();
+        stepNameTab.className = "step-item step-name done";
+        stepGiftTab.className = "step-item step-gift active";
+        pointer.className = "pointer mode-gift";
+        centerCap.textContent = "🎁";
+        turnLabel.textContent = isHost ? "마지막 차례 · 사회자 고정" : "2단계: 선물 룰렛";
+        turnName.textContent = isHost
+          ? `🎤 사회자 ${participants[chosenPersonIdx]} 님 차례!`
+          : `${participants[chosenPersonIdx]} 님의 차례!`;
+        remainPill.textContent = `남은 선물 ${remainingGifts.length}개`;
+        spinBtn.className = "spin-btn mode-gift";
+        spinBtn.textContent = `${participants[chosenPersonIdx]} 님 선물 룰렛 돌리기!`;
+        spinBtn.disabled = isSpinning || pendingResult !== null;
+        doneBanner.classList.remove("show");
+      }
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+      const items = mode === "NAME" 
+        ? getNameWheelIndices().map(idx => ({ label: participants[idx], id: idx }))
+        : getRemainingGifts().map(num => ({ label: `${num}번`, id: num }));
+
+      if (items.length === 0) return;
+
+      ensureAudio();
+      isSpinning = true;
+      pendingResult = null;
+      resultBox.classList.remove("show");
+      renderUI();
+
+      const sliceAngle = (Math.PI * 2) / items.length;
+      const chosenSlice = Math.floor(Math.random() * items.length);
+      const chosenItem = items[chosenSlice];
+
+      const jitter = (Math.random() - 0.5) * sliceAngle * 0.55;
+      const targetSliceCenter = -Math.PI / 2 - (chosenSlice + 0.5) * sliceAngle + jitter;
+      const isGift = mode === "GIFT";
+      const extraTurns = (isGift ? 7 + Math.floor(Math.random() * 2) : 5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+      const startAngle = currentAngle;
+      let delta = (targetSliceCenter - startAngle) % (Math.PI * 2);
+      if (delta < 0) delta += Math.PI * 2;
+      const totalRotation = extraTurns + delta;
+
+      const duration = isGift ? 6000 : 3600;
+      const easePower = isGift ? 2.8 : 3.6;
+      const startTime = performance.now();
+      let lastSliceSeen = -1;
+
+      function frame(now) {
+        const t = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, easePower);
+        currentAngle = startAngle + totalRotation * eased;
+        drawWheel();
+
+        const normalized = (((-Math.PI / 2 - currentAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const sliceIdx = Math.floor(normalized / sliceAngle);
+        if (sliceIdx !== lastSliceSeen) {
+          lastSliceSeen = sliceIdx;
+          if (t < 0.96) playTick();
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          isSpinning = false;
+          pendingResult = chosenItem.id;
+          if (mode === "GIFT") {
+            playGiftWin();
+          } else {
+            playWin();
+          }
+
+          if (mode === "NAME") {
+            resultBox.className = "result-box mode-name show";
+            resultTitle.textContent = "🎉 다음 주인공 당첨!";
+            resultNum.textContent = `${chosenItem.label} 님`;
+            retryBtn.textContent = "이름 다시 뽑기";
+            confirmBtn.className = "btn-confirm mode-name";
+            confirmBtn.textContent = "선물 룰렛 돌리러 가기 ➔";
+          } else {
+            const nonHostLeft = getNameWheelIndices().length;
+            const hostOnlyLeft = nonHostLeft === 0 && picks[getHostIdx()] === undefined && chosenPersonIdx !== getHostIdx();
+            resultBox.className = "result-box mode-gift show";
+            resultTitle.textContent = `🎁 ${participants[chosenPersonIdx]} 님 당첨 선물`;
+            resultNum.textContent = `${chosenItem.id}번 선물`;
+            retryBtn.textContent = "선물 다시 뽑기";
+            confirmBtn.className = "btn-confirm mode-gift";
+            confirmBtn.textContent = hostOnlyLeft
+              ? `확정 & 마지막 사회자(${participants[getHostIdx()]}) 차례 ➔`
+              : "확정 & 다음 이름 뽑기 ➔";
+          }
+          renderUI();
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    spinBtn.addEventListener("click", spinWheel);
+
+    retryBtn.addEventListener("click", () => {
+      if (isSpinning) return;
+      pendingResult = null;
+      resultBox.classList.remove("show");
+      spinWheel();
+    });
+
+    confirmBtn.addEventListener("click", () => {
+      if (pendingResult === null) return;
+
+      if (mode === "NAME") {
+        chosenPersonIdx = pendingResult;
+        localStorage.setItem(KEY_CURRENT_PERSON, String(chosenPersonIdx));
+        mode = "GIFT";
+        pendingResult = null;
+        resultBox.classList.remove("show");
+        currentAngle = -Math.PI / 2;
+        drawWheel();
+        renderUI();
+      } else {
+        picks[chosenPersonIdx] = pendingResult;
+        localStorage.setItem(pickKey(chosenPersonIdx), String(pendingResult));
+        if (!pickOrder.includes(chosenPersonIdx)) {
+          pickOrder.push(chosenPersonIdx);
+          localStorage.setItem(KEY_HISTORY_ORDER, JSON.stringify(pickOrder));
+        }
+        localStorage.removeItem(KEY_CURRENT_PERSON);
+        chosenPersonIdx = null;
+        pendingResult = null;
+        resultBox.classList.remove("show");
+
+        const pendingPeople = getPendingPersonIndices();
+        if (pendingPeople.length > 0) {
+          mode = "NAME";
+          syncAutoHostTurn();
+        }
+        currentAngle = -Math.PI / 2;
+        drawWheel();
+        renderUI();
+      }
+    });
+
+    stepNameTab.addEventListener("click", () => {
+      if (isSpinning || mode === "NAME" || getNameWheelIndices().length === 0) return;
+      mode = "NAME";
+      pendingResult = null;
+      resultBox.classList.remove("show");
+      drawWheel();
+      renderUI();
+    });
+
+    stepGiftTab.addEventListener("click", () => {
+      if (isSpinning || mode === "GIFT" || chosenPersonIdx === null) return;
+      mode = "GIFT";
+      pendingResult = null;
+      resultBox.classList.remove("show");
+      drawWheel();
+      renderUI();
+    });
+
+    const resetBtn = document.getElementById("resetBtn");
+    const resetConfirmPanel = document.getElementById("resetConfirmPanel");
+    const resetCancelBtn = document.getElementById("resetCancelBtn");
+    const resetConfirmBtn = document.getElementById("resetConfirmBtn");
+    const toggleEditBtn = document.getElementById("toggleEditBtn");
+    const editPanel = document.getElementById("editPanel");
+    const namesInput = document.getElementById("namesInput");
+    const editCancelBtn = document.getElementById("editCancelBtn");
+    const editSaveBtn = document.getElementById("editSaveBtn");
+
+    resetBtn.addEventListener("click", () => {
+      editPanel.classList.remove("show");
+      resetConfirmPanel.classList.toggle("show");
+    });
+
+    resetCancelBtn.addEventListener("click", () => {
+      resetConfirmPanel.classList.remove("show");
+    });
+
+    function clearAllData() {
+      for (let i = 0; i < participants.length + 10; i++) {
+        localStorage.removeItem(pickKey(i));
+      }
+      localStorage.removeItem(KEY_CURRENT_PERSON);
+      localStorage.removeItem(KEY_HISTORY_ORDER);
+      picks = {};
+      pickOrder = [];
+      chosenPersonIdx = null;
+      mode = "NAME";
+      pendingResult = null;
+      resultBox.classList.remove("show");
+      currentAngle = -Math.PI / 2;
+    }
+
+    resetConfirmBtn.addEventListener("click", () => {
+      clearAllData();
+      resetConfirmPanel.classList.remove("show");
+      drawWheel();
+      renderUI();
+    });
+
+    toggleEditBtn.addEventListener("click", () => {
+      namesInput.value = participants.join(", ");
+      resetConfirmPanel.classList.remove("show");
+      editPanel.classList.toggle("show");
+    });
+
+    editCancelBtn.addEventListener("click", () => {
+      editPanel.classList.remove("show");
+    });
+
+    editSaveBtn.addEventListener("click", () => {
+      const list = namesInput.value
+        .split(/[,\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (list.length === 0) return;
+      clearAllData();
+      participants = list;
+      localStorage.setItem(KEY_NAMES, JSON.stringify(participants));
+      editPanel.classList.remove("show");
+      syncAutoHostTurn();
+      drawWheel();
+      renderUI();
+    });
+
+    drawWheel();
+    renderUI();
+  </script>
+</body>
+</html>
